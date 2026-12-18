@@ -246,11 +246,11 @@ means a 16 GB GPU with 32 GB of system RAM (MoE experts offloaded to RAM).
 | Nemotron 3.5 Super VL 120B-A12B | UD-Q4_K_XL | 87 G | OpenMDW-1.1 |
 | Qwen3.8-Flash-Next 125B-A6B | UD-Q4_K_XL | 111 G | qwen-community-1.0 (restrictive) |
 
-#### Tier C — archive only (~501 G)
+#### Tier C — archive only (~507 G)
 
 | Model | Quant | Size | License |
 |---|---|---|---|
-| DeepSeek V4.1 Flash 1214 (~750B MoE) | UD-Q4_K_XL | ~501 G (1017 size; recheck) | MIT |
+| DeepSeek V4.1 Flash 1214 (~750B MoE) | UD-Q4_K_XL | 507 G | MIT |
 
 **Decision: DeepSeek is downloaded.** It's the strongest open model available
 and the main reason the budget went to 2 TB. No consumer machine can run it
