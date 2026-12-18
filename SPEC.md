@@ -250,7 +250,7 @@ means a 16 GB GPU with 32 GB of system RAM (MoE experts offloaded to RAM).
 
 | Model | Quant | Size | License |
 |---|---|---|---|
-| DeepSeek V4.1 Flash 1017 (~750B MoE) | UD-Q4_K_XL | 501 G | MIT |
+| DeepSeek V4.1 Flash 1214 (~750B MoE) | UD-Q4_K_XL | ~501 G (1017 size; recheck) | MIT |
 
 **Decision: DeepSeek is downloaded.** It's the strongest open model available
 and the main reason the budget went to 2 TB. No consumer machine can run it
@@ -258,6 +258,9 @@ today (it needs roughly 512 G+ of memory at this quant), so it's pure insurance
 for future hardware. It's downloaded last, after the runnable tiers, together
 with the llama.cpp fork that currently supports it. If space gets tight, the
 fallback is its UD-IQ3_S quant (424 G), not dropping it.
+
+The 1214 checkpoint replaces 1017 (same model, newer weights). Delete the 1017
+folder only after every 1214 shard has passed its hash check.
 
 Considered and left out: GLM-5.3 (282 G, weaker than DeepSeek, custom license),
 Mistral Large 4 (424 G, weak scores), Kimi K3.1 Pro (#1 but ~1.56 T native, no

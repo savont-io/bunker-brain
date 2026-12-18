@@ -72,7 +72,7 @@ MODELS = [
     ("nvidia/Nemotron-3.5-Bolt-74B-A9B", "unsloth/NVIDIA-Nemotron-3.5-Bolt-74B-A9B-GGUF", r"UD-Q4_K_XL"),
     ("nvidia/Nemotron-3.5-Super-VL-120B-A12B", "unsloth/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-GGUF", r"UD-Q4_K_XL|mmproj-F16"),
     ("qwen/Qwen3.8-Flash-Next", "unsloth/Qwen3.8-Flash-Next-GGUF", r"UD-Q4_K_XL"),
-    ("deepseek/DeepSeek-V4.1-Flash-1017", "unsloth/DeepSeek-V4.1-Flash-1017-GGUF", r"UD-Q4_K_XL"),
+    ("deepseek/DeepSeek-V4.1-Flash-1214", "unsloth/DeepSeek-V4.1-Flash-1214-GGUF", r"UD-Q4_K_XL"),
     ("gemma/gemma-4-12B-it", "unsloth/gemma-4-12B-it-GGUF", r"Q4_K_M|mmproj-F16"),
     ("gemma/gemma-4-E4B-it", "unsloth/gemma-4-E4B-it-GGUF", r"Q4_K_M|mmproj-F16"),
     # MLX copies of the phone models, for MLX phone apps such as Locally AI (GGUF above stays for PocketPal/llama.cpp).
