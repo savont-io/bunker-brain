@@ -5,6 +5,7 @@ Checks each source in sources.json, diffs against the saved state, posts one
 digest to a webhook (WATCHER_ALERT_URL), then saves the new state. See README.md.
 """
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import datetime as dt
 import gzip
 import json
@@ -64,10 +65,16 @@ def kiwix_targets(src):
 
 
 def check_kiwix(src, get):
+    def lookup(name):
+        return ET.fromstring(get(KIWIX_URL.format(urllib.parse.quote(name))))
+
     items, notes = {}, []
-    for name, flavours in kiwix_targets(src).items():
+    targets = kiwix_targets(src)
+    with ThreadPoolExecutor(max_workers=16) as pool:
+        requests = {name: pool.submit(lookup, name) for name in targets}
+    for name, flavours in targets.items():
         try:
-            root = ET.fromstring(get(KIWIX_URL.format(urllib.parse.quote(name))))
+            root = requests[name].result()
         except Exception as e:
             notes.append(f"{name}: {err(e)}")
             continue
@@ -181,12 +188,17 @@ def run(cfg, old_state, get, free, now):
     new_state = dict(old_state)
     groups, problems, baselined = {}, [], []
     tracked = 0
-    for src in cfg["sources"]:
-        sid = src["id"]
+
+    def check(src):
         try:
-            items, notes = CHECKS[src["type"]](src, get)
+            return CHECKS[src["type"]](src, get)
         except Exception as e:
-            items, notes = {}, [f"failed: {err(e)}"]
+            return {}, [f"failed: {err(e)}"]
+
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        results = list(pool.map(check, cfg["sources"]))
+    for src, (items, notes) in zip(cfg["sources"], results):
+        sid = src["id"]
         problems += [f"{sid}: {n}" for n in notes]
         prev = old_state.get(sid)
         if prev is None and not items:

@@ -5,6 +5,7 @@ Updates updated / size_bytes / meta4 / torrent in place and prints one line per
 change. Exit 0 either way; the CI job opens a PR only if the file changed.
 Stdlib only.
 """
+from concurrent.futures import ThreadPoolExecutor
 import json
 import sys
 import urllib.parse
@@ -37,10 +38,16 @@ def latest(xml, name, flavour):
 
 
 def update(data, get=http_get):
+    def lookup(z):
+        xml = get(CATALOG.format(urllib.parse.quote(z["name"])))
+        return latest(xml, z["name"], z["flavour"])
+
     changes = []
-    for z in data:
+    with ThreadPoolExecutor(max_workers=16) as pool:
+        requests = [pool.submit(lookup, z) for z in data]
+    for z, request in zip(data, requests):
         try:
-            new = latest(get(CATALOG.format(urllib.parse.quote(z["name"]))), z["name"], z["flavour"])
+            new = request.result()
         except Exception as e:  # one bad lookup shouldn't stop the rest
             changes.append(f"skip {z['name']} {z['flavour']}: {e}")
             continue

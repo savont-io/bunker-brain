@@ -1,5 +1,6 @@
 import asyncio
 import os
+from threading import Event
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -88,6 +89,47 @@ class ToolTests(unittest.TestCase):
         self.assertNotIn("[3]", out)
         self.assertEqual(len(events), 2)
         self.assertEqual(events[0]["type"], "citation")
+
+    def test_slow_first_article_keeps_citation_order_and_snippet(self):
+        second = Event()
+        hits = k.parse_search(fixture("search_boil_water.xml"))
+
+        def get(url):
+            if "/search?" in url:
+                return fixture("search_boil_water.xml")
+            if url.endswith(hits[0]["link"]):
+                self.assertTrue(second.wait(2))
+                raise OSError("offline")
+            second.set()
+            return "<p>Second article</p>"
+
+        events = []
+
+        async def emit(event):
+            events.append(event["data"]["document"][0])
+
+        tool = k.Tools()
+        tool.valves.MAX_RESULTS = 2
+        with mock.patch.object(k, "_get", get):
+            asyncio.run(tool.search_library("boil water", emit))
+        self.assertEqual(events, [hits[0]["snippet"], "Second article"])
+
+    def test_first_citation_does_not_wait_for_slow_second_article(self):
+        first_sent = Event()
+        hits = k.parse_search(fixture("search_boil_water.xml"))
+
+        def get(url):
+            if "/search?" in url:
+                return fixture("search_boil_water.xml")
+            if url.endswith(hits[1]["link"]):
+                self.assertTrue(first_sent.wait(2))
+            return "<p>Text</p>"
+
+        async def emit(event):
+            first_sent.set()
+
+        with mock.patch.object(k, "_get", get):
+            asyncio.run(k.Tools().search_library("boil water", emit))
 
     def test_unreachable(self):
         t = k.Tools()

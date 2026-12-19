@@ -1,4 +1,5 @@
 import json
+from threading import Event
 import unittest
 from pathlib import Path
 
@@ -14,6 +15,27 @@ class ManifestTest(unittest.TestCase):
 
     def test_detects_bad_entry(self):
         self.assertTrue(check_manifest.problems([{"name": "x"}]))
+
+    def test_overlapping_failures_stay_in_manifest_order(self):
+        second = Event()
+
+        def get(url):
+            if "name=first&" in url:
+                if not second.wait(2):
+                    raise TimeoutError("serial lookup")
+            else:
+                second.set()
+            raise OSError("offline")
+
+        data = [{"name": name, "flavour": "maxi"} for name in ("first", "second")]
+        self.assertEqual(update_manifest.update(data, get),
+                         ["skip first maxi: offline", "skip second maxi: offline"])
+
+    def test_bad_name_does_not_stop_other_lookups(self):
+        data = [{"name": None, "flavour": ""}, {"name": "valid", "flavour": ""}]
+        changes = update_manifest.update(data, lambda url: b"<feed/>")
+        self.assertEqual(len(changes), 1)
+        self.assertTrue(changes[0].startswith("skip None "))
 
     def test_update_bumps_only_newer(self):
         xml = (Path(__file__).parent.parent / "watcher/fixtures/kiwix_wikipedia_en_all.xml").read_bytes()
