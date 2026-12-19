@@ -1,6 +1,7 @@
 """Tests for watch.py against saved (trimmed) real responses. No network."""
 import datetime as dt
 import json
+from threading import Barrier
 import unittest
 import urllib.error
 from pathlib import Path
@@ -47,6 +48,21 @@ def baseline_state():
 
 
 class WatchTest(unittest.TestCase):
+    def test_catalog_lookups_overlap_and_isolate_failures(self):
+        both = Barrier(2, timeout=2)
+        xml = fixtures()["opds.library.kiwix.org"]
+
+        def get(url):
+            both.wait()
+            if "name=missing&" in url:
+                raise OSError("offline")
+            return xml
+
+        src = dict(CFG["sources"][0], default_zims=[["missing", ""], ["wikipedia_en_all", "maxi"]])
+        items, notes = watch.check_kiwix(src, get)
+        self.assertEqual(list(items), ["wikipedia_en_all maxi"])
+        self.assertEqual(notes, ["missing: OSError: offline"])
+
     def test_first_run_records_baseline(self):
         title, body, state = watch.run(CFG, {}, getter(fixtures()), {"bunker-brain": 410e9}, NOW)
         self.assertIn("baseline recorded", title)
@@ -55,6 +71,18 @@ class WatchTest(unittest.TestCase):
         self.assertEqual(state["kiwix"]["wikipedia_en_all maxi"]["d"], "2026-08")
         self.assertEqual(state["runtimes"]["ggml-org/llama.cpp"]["v"], "v1.0.0")
         self.assertIn("Free: bunker-brain 410.0 GB", body)
+
+    def test_independent_sources_overlap_in_config_order(self):
+        both = Barrier(2, timeout=2)
+        load = getter(fixtures())
+
+        def get(url):
+            both.wait()
+            return load(url)
+
+        _, body, state = watch.run({"sources": CFG["sources"][1:3]}, {}, get, {}, NOW)
+        self.assertIn("recorded 3 items", body)
+        self.assertEqual(list(state), ["protomaps", "osmand", "_meta"])
 
     def test_no_changes(self):
         title, body, _ = watch.run(CFG, baseline_state(), getter(fixtures()), {}, NOW)

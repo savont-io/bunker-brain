@@ -90,7 +90,7 @@ The release watcher is a single stdlib Python script run from cron; see
 
 Everything is plain HTML/CSS/JS and standard-library Python, with no build
 step, so it works fully offline. Tests: `python3 -m unittest` in `tools/`,
-`watcher/`, `content/` and `web/`.
+`watcher/`, `content/`, `fetch/` and `web/`.
 
 ## Contributing
 

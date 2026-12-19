@@ -206,25 +206,38 @@ class Tools:
             return (f'The offline library has no results for "{query}". '
                     "Tell the user the library has nothing on this; do not invent library citations.")
 
-        blocks = []
-        for i, h in enumerate(hits[:n], 1):
-            url = self._public_url(h["link"])
+        slots = asyncio.Semaphore(5)
+
+        async def article(h):
             try:
-                text = html_to_text(await asyncio.to_thread(_get, urllib.parse.urljoin(base + "/", h["link"])))
+                async with slots:
+                    text = html_to_text(await asyncio.to_thread(_get, urllib.parse.urljoin(base + "/", h["link"])))
             except (urllib.error.URLError, OSError, ValueError):
                 text = h["snippet"]  # ponytail: snippet fallback if one article fails to load
-            text = excerpt(text, query, int(self.valves.MAX_CHARS_PER_ARTICLE))
-            blocks.append(f"[{i}] {h['title']} ({h['book']})\nURL: {url}\n{text}")
-            if __event_emitter__:
-                await __event_emitter__({
-                    "type": "citation",
-                    "data": {
-                        "document": [text],
-                        "metadata": [{"source": url, "name": f"[{i}] {h['title']}", "url": url}],
-                        "source": {"name": f"[{i}] {h['title']} ({h['book']})", "url": url},
-                    },
-                })
+            return excerpt(text, query, int(self.valves.MAX_CHARS_PER_ARTICLE))
 
+        blocks = []
+        hits = hits[:n]
+        tasks = [asyncio.create_task(article(h)) for h in hits]
+        try:
+            for i, (h, task) in enumerate(zip(hits, tasks), 1):
+                text = await task
+                url = self._public_url(h["link"])
+                blocks.append(f"[{i}] {h['title']} ({h['book']})\nURL: {url}\n{text}")
+                if __event_emitter__:
+                    await __event_emitter__({
+                        "type": "citation",
+                        "data": {
+                            "document": [text],
+                            "metadata": [{"source": url, "name": f"[{i}] {h['title']}", "url": url}],
+                            "source": {"name": f"[{i}] {h['title']} ({h['book']})", "url": url},
+                        },
+                    })
+
+        finally:
+            for task in tasks:
+                task.cancel()
+            await asyncio.gather(*tasks, return_exceptions=True)
         header = (f'Offline library results for "{query}".\n'
                   "Answer only from these sources and cite them inline as [n], listing the URLs used at the end. "
                   "If none of them is relevant, say the offline library has nothing relevant instead of guessing. "

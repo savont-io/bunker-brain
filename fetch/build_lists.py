@@ -6,6 +6,7 @@ lists/summary.txt. Container paths: /library = $LIBRARY_DIR,
 /models = $MODELS_DIR (see stack/bulk.compose.yaml). Stdlib only.
 """
 import base64
+from concurrent.futures import ThreadPoolExecutor
 import gzip
 import json
 import re
@@ -42,13 +43,15 @@ def library():
 
 def maps():
     lines, notes = [], []
-    b = json.loads(get("https://build-metadata.protomaps.dev/builds.json"))[-1]
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        index = pool.submit(get, "https://download.osmand.net/get_indexes?gzip=true", 120)
+        b = json.loads(get("https://build-metadata.protomaps.dev/builds.json"))[-1]
     md5 = base64.b64decode(b["md5sum"]).hex()
     lines += [f"https://build.protomaps.com/{b['key']}", "  dir=/library/incoming",
               "  out=planet.pmtiles", f"  checksum=md5={md5}", "  split=16",
               "  max-connection-per-server=16"]
     total = b["size"]
-    raw = get("https://download.osmand.net/get_indexes?gzip=true", 120)
+    raw = index.result()
     idx = ET.fromstring(gzip.decompress(raw) if raw[:2] == b"\x1f\x8b" else raw)
     n = 0
     for r in idx.iter("region"):
@@ -98,9 +101,12 @@ SIDECARS = r"(^|/)(README\.md|LICENSE[^/]*|.*\.jinja|config\.json|tokenizer[^/]*
 
 def models():
     lines, total, notes = [], 0, []
-    for folder, repo, pattern in MODELS:
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        requests = [pool.submit(get, f"https://huggingface.co/api/models/{repo}/tree/main?recursive=1")
+                    for _, repo, _ in MODELS]
+    for (folder, repo, pattern), request in zip(MODELS, requests):
         try:
-            tree = json.loads(get(f"https://huggingface.co/api/models/{repo}/tree/main?recursive=1"))
+            tree = json.loads(request.result())
         except urllib.error.HTTPError as e:
             notes.append(f"FAILED {folder} {repo}: HTTP {e.code}")
             continue
@@ -126,8 +132,10 @@ def models():
 def main():
     OUT.mkdir(exist_ok=True)
     summary = []
-    for name, fn in (("library", library), ("maps", maps), ("models", models)):
-        lines, total, notes = fn()
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        jobs = {name: pool.submit(fn) for name, fn in (("library", library), ("maps", maps), ("models", models))}
+    for name, job in jobs.items():
+        lines, total, notes = job.result()
         (OUT / f"{name}.txt").write_text("\n".join(lines) + "\n")
         summary += [f"== {name}: {gb(total)}"] + notes
     (OUT / "summary.txt").write_text("\n".join(summary) + "\n")
