@@ -52,11 +52,13 @@ unified memory on Apple silicon.
 | Gemma 4 12B | 7 GB | 16 GB+ |
 | Nemotron 3.5 Super VL 120B-A12B | 87 GB | 128 GB (archive for now) |
 | Qwen 3.8 Flash-Next 125B-A6B | 111 GB | 128 GB (archive for now) |
-| Qwen 4 35B-A3B (fast MoE, vision) | 52 GB | 64 GB unified memory |
+| Qwen 4 35B-A3B (fast MoE, vision) | 52 + 36 GB | 64 GB unified memory, or 16 GB GPU + 32 GB RAM |
+| gpt-oss 20B | 12 GB | 16 GB GPU |
 | Muse Glimmer 1.5 30B (vision) | 34 GB | 64 GB unified memory |
 | Inkling-2 Mini 26B | 18 GB | 32 GB+ |
 | MiniMax M3.1 Flash 220B | 196 GB | 256 GB (archive for now) |
 | MiMo V2.6 Flash | 167 GB | 256 GB (archive for now) |
+| GLM 5.3 Flash, uncensored (abliterated) | 201 GB | 256 GB (archive for now) |
 | Mistral 5 Flash 422B (preview) | 258 GB | 512 GB (archive only) |
 | DeepSeek V4.1 Flash | 516 GB | 768 GB+ (archive only) |
 | Kimi K3.1 Pro | 1,561 GB | Server-class (archive only) |

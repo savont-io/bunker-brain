@@ -80,8 +80,11 @@ MODELS = [
     # 256 G class.
     ("minimax/MiniMax-M3.1-Flash", "unsloth/MiniMax-M3.1-Flash-GGUF", r"^UD-Q3_K_XL/|mmproj-BF16"),
     ("xiaomi/MiMo-V2.6-Flash-RL", "ggml-org/MiMo-V2.6-Flash-RL-GGUF", r"MXFP4"),
-    # 64 G class.
-    ("qwen/Qwen4-35B-A3B", "unsloth/Qwen4-35B-A3B-GGUF", r"^UD-Q6_K/|mmproj-F16"),
+    # Abliterated (refusals removed) build for the 256 G class.
+    ("uncensored/GLM-5.3-Flash-abliterated", "huihui-ai/Huihui-GLM-5.3-Flash-abliterated-GGUF", r"^UD-Q4_K_XL/|mmproj"),
+    # 64 G class. UD-Q4_K_XL is for a 16 G GPU with the MoE experts in system RAM.
+    ("qwen/Qwen4-35B-A3B", "unsloth/Qwen4-35B-A3B-GGUF", r"^UD-Q6_K/|^UD-Q4_K_XL/|mmproj-F16"),
+    ("openai/gpt-oss-20b", "unsloth/gpt-oss-20b-GGUF", r"Q4_K_M"),
     ("meta/Muse-Glimmer-1.5-30B", "unsloth/Muse-Glimmer-1.5-30B-GGUF",
      r"^Muse-Glimmer-1\.5-30B-Q8_0\.gguf$|^mmproj-.*BF16"),
     ("thinkingmachines/Inkling-2-Mini", "unsloth/Inkling-2-Mini-GGUF", r"^Inkling-2-Mini-UD-Q4_K_XL\.gguf$|^mmproj-F16"),

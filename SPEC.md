@@ -247,20 +247,25 @@ means a 16 GB GPU with 32 GB of system RAM (MoE experts offloaded to RAM).
 | Nemotron 3.5 Super VL 120B-A12B | UD-Q4_K_XL | 87 G | OpenMDW-1.1 |
 | Qwen3.8-Flash-Next 125B-A6B | UD-Q4_K_XL | 111 G | qwen-community-1.0 (restrictive) |
 
-#### 256 G class (~363 G)
+#### 256 G class (~564 G)
 
 | Model | Quant | Size | License |
 |---|---|---|---|
 | MiniMax-M3.1-Flash 220B | UD-Q3_K_XL | 196 G | minimax-community (unread) |
 | MiMo-V2.6-Flash (RL) | MXFP4 (ggml-org) | 167 G | MIT |
+| GLM-5.3-Flash, abliterated (huihui-ai) | UD-Q4_K_XL | 201 G | MIT per the repo card |
 
-Qwen3.8-Flash-Next from Tier B also runs here.
+Qwen3.8-Flash-Next from Tier B also runs here. The abliterated build has its
+refusals removed by a third party; it is the uncensored option for this class
+and is less tested than the original.
 
-#### 64 G class additions (~104 G)
+#### 64 G and 16 G-GPU additions (~152 G)
 
 | Model | Quant | Size | License |
 |---|---|---|---|
 | Qwen4-35B-A3B | UD-Q6_K | 52 G | Apache-2.0 |
+| Qwen4-35B-A3B, for the PC (experts in RAM) | UD-Q4_K_XL | 36 G | Apache-2.0 |
+| gpt-oss-20b, fits a 16 G GPU whole | Q4_K_M | 12 G | Apache-2.0 |
 | Muse Glimmer 1.5 30B | Q8_0 | 34 G | Apache-2.0 |
 | Inkling-2 Mini 26B | UD-Q4_K_XL | 18 G | Apache-2.0 |
 
