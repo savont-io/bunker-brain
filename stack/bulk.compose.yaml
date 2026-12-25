@@ -1,7 +1,7 @@
 # Stack: bunker-brain-bulk — bulk download of library, maps and models.
 # Gentle mode (an uncapped ~1 Gbps torrent knocked a consumer modem offline): ONE container, lists run one after another,
 # total speed capped at 40 MB/s (~320 Mbit/s), few connections and torrent peers.
-# Lists come from fetch/build_lists.py, in $CONFIG_DIR/fetch/.
+# Lists come from fetch/build_lists.py, in $CONFIG_DIR/fetch/. BULK_LISTS=models (in .env or the shell) runs one list.
 # All output goes to $LIBRARY_DIR/bulk-console.log; aria2 logs and session
 # files (anything unfinished) land next to the lists. Re-start the stack to resume.
 services:
@@ -19,7 +19,7 @@ services:
       - >-
         exec >>/library/bulk-console.log 2>&1;
         echo "start $$(date)"; apk add --no-cache aria2;
-        for l in library maps models; do
+        for l in ${BULK_LISTS:-library maps models}; do
         aria2c --input-file=/cfg/$$l.txt
         --max-overall-download-limit=40M --max-concurrent-downloads=2
         --split=4 --max-connection-per-server=4 --bt-max-peers=20 --seed-time=0

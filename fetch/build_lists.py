@@ -2,7 +2,7 @@
 """Build aria2 input files for the bulk download (library, maps, models).
 
 Writes lists/{library,maps,models}.txt (aria2 --input-file format) plus
-lists/summary.txt. Container paths: /library = $LIBRARY_DIR,
+lists/summary.txt. Name lists as arguments to build only those. Container paths: /library = $LIBRARY_DIR,
 /models = $MODELS_DIR (see stack/bulk.compose.yaml). Stdlib only.
 """
 import base64
@@ -141,7 +141,10 @@ def models():
 def main():
     OUT.mkdir(exist_ok=True)
     summary = []
+    only = sys.argv[1:]  # e.g. "build_lists.py models" rebuilds that list alone
     for name, fn in (("library", library), ("maps", maps), ("models", models)):
+        if only and name not in only:
+            continue
         lines, total, notes = fn()
         (OUT / f"{name}.txt").write_text("\n".join(lines) + "\n")
         summary += [f"== {name}: {gb(total)}"] + notes
