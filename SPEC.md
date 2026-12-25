@@ -80,14 +80,14 @@ Use a large HDD pool; avoid small or nearly full SSD pools. Three datasets
 | Dataset | Holds | Quota | Settings |
 |---|---|---|---|
 | library (`LIBRARY_DIR`) | ZIMs, PMTiles, phone map files, landing page | 950 G | `recordsize=1M`, `compression=lz4` |
-| models (`MODELS_DIR`) | Model archive + runtimes | 5 T | `recordsize=1M`, `compression=lz4` |
+| models (`MODELS_DIR`) | Model archive + runtimes | 6 T | `recordsize=1M`, `compression=lz4` |
 | config (`CONFIG_DIR`) | Open WebUI data, kiwix `library.xml`, fetch lists, watcher state | 20 G | defaults |
 
 Backups: the library is re-downloadable, so no backup beyond ZFS mirroring.
 Models can disappear upstream, so the models dataset gets snapshots and
 should get an off-NAS copy eventually (open question §11).
 
-Total budget: 6 TB (an 8 TB-class pool). Keep ~240 G free in the library quota
+Total budget: 7 TB (an 8 TB-class pool). Keep ~240 G free in the library quota
 and ~1 T free in the models quota for update swaps (new file lands beside the
 old one until verified; a frontier model update alone can be 0.5–1.5 T).
 
@@ -247,17 +247,14 @@ means a 16 GB GPU with 32 GB of system RAM (MoE experts offloaded to RAM).
 | Nemotron 3.5 Super VL 120B-A12B | UD-Q4_K_XL | 87 G | OpenMDW-1.1 |
 | Qwen3.8-Flash-Next 125B-A6B | UD-Q4_K_XL | 111 G | qwen-community-1.0 (restrictive) |
 
-#### 256 G class (~564 G)
+#### 256 G class (~363 G)
 
 | Model | Quant | Size | License |
 |---|---|---|---|
 | MiniMax-M3.1-Flash 220B | UD-Q3_K_XL | 196 G | minimax-community (unread) |
 | MiMo-V2.6-Flash (RL) | MXFP4 (ggml-org) | 167 G | MIT |
-| GLM-5.3-Flash, abliterated (huihui-ai) | UD-Q4_K_XL | 201 G | MIT per the repo card |
 
-Qwen3.8-Flash-Next from Tier B also runs here. The abliterated build has its
-refusals removed by a third party; it is the uncensored option for this class
-and is less tested than the original.
+Qwen3.8-Flash-Next from Tier B also runs here.
 
 #### 64 G and 16 G-GPU additions (~152 G)
 
@@ -269,6 +266,18 @@ and is less tested than the original.
 | Muse Glimmer 1.5 30B | Q8_0 | 34 G | Apache-2.0 |
 | Inkling-2 Mini 26B | UD-Q4_K_XL | 18 G | Apache-2.0 |
 
+#### Uncensored builds (~542 G)
+
+Third-party abliterated builds (refusals removed), one per memory class. They
+are less tested than the originals and can be less accurate; keep the originals
+as the default.
+
+| Model | Runs on | Quant | Size | Source |
+|---|---|---|---|---|
+| Qwen4-35B-A3B abliterated | PC (16 G GPU + 32 G RAM), 64 G | UD-Q4_K_XL | 37 G | huihui-ai |
+| GLM-5.3-Flash abliterated | 256 G | UD-Q4_K_XL | 201 G | huihui-ai |
+| DeepSeek V4.1 Flash 1214 uncensored | 512 G | Q2_K-Fast (heavily compressed) | 305 G | AtomicChat |
+
 #### Tier C — frontier, archive only (~2.34 T)
 
 | Model | Format | Size | License |
@@ -278,7 +287,7 @@ and is less tested than the original.
 | Mistral 5 Flash 422B-A24B Preview (`NemoChonk-Flash` repo) | as released | 258 G | mistral-5-ecosystem (unread) |
 
 **Decision: the frontier tier is insurance.** These are the strongest open
-models available (December 2026) and the reason the budget went to 6 TB. No
+models available (December 2026) and the reason the budget went to 7 TB. No
 machine here can run Kimi or DeepSeek today; they are kept for future hardware
 and for passing on. Read the custom licenses before distributing copies.
 
@@ -325,7 +334,7 @@ restricts commercial use in the US, EU, UK and South Korea).
 
 Optional: BF16 original of Qwen3.8-27B (~56 G) for re-quantizing later.
 
-Model list total (measured 2026-12-25 by `fetch/build_lists.py`): 3,609 G,
+Model list total (measured 2026-12-25 by `fetch/build_lists.py`): 4,200 G,
 before runtimes.
 
 ### 7.4 Hardware notes

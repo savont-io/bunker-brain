@@ -59,6 +59,8 @@ unified memory on Apple silicon.
 | MiniMax M3.1 Flash 220B | 196 GB | 256 GB (archive for now) |
 | MiMo V2.6 Flash | 167 GB | 256 GB (archive for now) |
 | GLM 5.3 Flash, uncensored (abliterated) | 201 GB | 256 GB (archive for now) |
+| Qwen 4 35B-A3B, uncensored (abliterated) | 37 GB | 16 GB GPU + 32 GB RAM, or 64 GB |
+| DeepSeek V4.1 Flash, uncensored | 305 GB | 512 GB (archive only) |
 | Mistral 5 Flash 422B (preview) | 258 GB | 512 GB (archive only) |
 | DeepSeek V4.1 Flash | 516 GB | 768 GB+ (archive only) |
 | Kimi K3.1 Pro | 1,561 GB | Server-class (archive only) |
