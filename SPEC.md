@@ -80,16 +80,16 @@ Use a large HDD pool; avoid small or nearly full SSD pools. Three datasets
 | Dataset | Holds | Quota | Settings |
 |---|---|---|---|
 | library (`LIBRARY_DIR`) | ZIMs, PMTiles, phone map files, landing page | 950 G | `recordsize=1M`, `compression=lz4` |
-| models (`MODELS_DIR`) | Model archive + runtimes | 6 T | `recordsize=1M`, `compression=lz4` |
+| models (`MODELS_DIR`) | Model archive + runtimes | 2.2 T | `recordsize=1M`, `compression=lz4` |
 | config (`CONFIG_DIR`) | Open WebUI data, kiwix `library.xml`, fetch lists, watcher state | 20 G | defaults |
 
 Backups: the library is re-downloadable, so no backup beyond ZFS mirroring.
 Models can disappear upstream, so the models dataset gets snapshots and
 should get an off-NAS copy eventually (open question §11).
 
-Total budget: 7 TB (an 8 TB-class pool). Keep ~240 G free in the library quota
-and ~1 T free in the models quota for update swaps (new file lands beside the
-old one until verified; a frontier model update alone can be 0.5–1.5 T).
+Total budget: 3.2 TB. Keep ~240 G free in the library quota and ~600 G free in
+the models quota for update swaps (new file lands beside the old one until
+verified; a DeepSeek update alone is ~520 G).
 
 ## 5. Library content
 
@@ -227,92 +227,71 @@ Using a model on a machine: `rsync -aP` the folder to local SSD once
 (~3 min per 20 G at 1 GbE), then load it locally. Don't run models straight off
 the SMB share. Import into Ollama with a `Modelfile` (`FROM ./model.gguf`).
 
-Tiers are by memory class. "Mac" means a 64 GB Apple-silicon machine; "PC"
-means a 16 GB GPU with 32 GB of system RAM (MoE experts offloaded to RAM).
+Models are picked for the machines that exist, not for every memory class:
+a PC with a 16 GB GPU and 32 GB of RAM and a 256 GB Mac, both always on, and
+a 64 GB Mac used for dedicated sessions. One frontier model is kept as
+insurance. Everything for the PC and the 64 GB Mac also runs on the 256 GB Mac.
 
-#### Tier A — runs on 64 GB-class hardware (~150 G)
-
-| Model | Quant | Size | Runs on | License |
-|---|---|---|---|---|
-| Qwen3.8-27B | UD-Q6_K_XL | 25 G | Mac | Apache-2.0 |
-| Gemma 4 31B-it | UD-Q6_K_XL | 28 G | Mac | Apache-2.0 |
-| Qwen3.6-35B-A3B | UD-Q6_K | 29 G | Mac; PC with expert offload | Apache-2.0 |
-| Gemma 4 26B-A4B-it | Q4_K_M | ~17 G | PC; Mac | Apache-2.0 |
-| Nemotron 3.5 Bolt 74B-A9B | UD-Q4_K_XL | 50 G | Mac (after raising `iogpu.wired_limit_mb`) | OpenMDW-1.1 |
-
-#### Tier B — needs ~128 G of memory (~198 G)
+#### PC — 16 GB GPU + 32 GB RAM (~92 G)
 
 | Model | Quant | Size | License |
 |---|---|---|---|
-| Nemotron 3.5 Super VL 120B-A12B | UD-Q4_K_XL | 87 G | OpenMDW-1.1 |
-| Qwen3.8-Flash-Next 125B-A6B | UD-Q4_K_XL | 111 G | qwen-community-1.0 (restrictive) |
+| gpt-oss-20b (fits the GPU whole) | Q4_K_M | 12 G | Apache-2.0 |
+| Qwen4-35B-A3B (MoE experts in RAM) | UD-Q4_K_XL | 36 G | Apache-2.0 |
+| Qwen4-35B-A3B abliterated (huihui-ai) | UD-Q4_K_XL | 37 G | Apache-2.0 |
+| Gemma 4 12B (vision, small) | Q4_K_M | 7 G | Apache-2.0 |
 
-#### 256 G class (~363 G)
-
-| Model | Quant | Size | License |
-|---|---|---|---|
-| MiniMax-M3.1-Flash 220B | UD-Q3_K_XL | 196 G | minimax-community (unread) |
-| MiMo-V2.6-Flash (RL) | MXFP4 (ggml-org) | 167 G | MIT |
-
-Qwen3.8-Flash-Next from Tier B also runs here.
-
-#### 64 G and 16 G-GPU additions (~152 G)
+#### 64 GB Mac (~112 G)
 
 | Model | Quant | Size | License |
 |---|---|---|---|
 | Qwen4-35B-A3B | UD-Q6_K | 52 G | Apache-2.0 |
-| Qwen4-35B-A3B, for the PC (experts in RAM) | UD-Q4_K_XL | 36 G | Apache-2.0 |
-| gpt-oss-20b, fits a 16 G GPU whole | Q4_K_M | 12 G | Apache-2.0 |
 | Muse Glimmer 1.5 30B | Q8_0 | 34 G | Apache-2.0 |
-| Inkling-2 Mini 26B | UD-Q4_K_XL | 18 G | Apache-2.0 |
+| Qwen3.8-27B | UD-Q6_K_XL | 26 G | Apache-2.0 |
 
-#### Uncensored builds (~542 G)
+#### 256 GB Mac (~397 G)
 
-Third-party abliterated builds (refusals removed), one per memory class. They
-are less tested than the originals and can be less accurate; keep the originals
-as the default.
-
-| Model | Runs on | Quant | Size | Source |
-|---|---|---|---|---|
-| Qwen4-35B-A3B abliterated | PC (16 G GPU + 32 G RAM), 64 G | UD-Q4_K_XL | 37 G | huihui-ai |
-| GLM-5.3-Flash abliterated | 256 G | UD-Q4_K_XL | 201 G | huihui-ai |
-| DeepSeek V4.1 Flash 1214 uncensored | 512 G | Q2_K-Fast (heavily compressed) | 305 G | AtomicChat |
-
-#### Tier C — frontier, archive only (~2.34 T)
-
-| Model | Format | Size | License |
+| Model | Quant | Size | License |
 |---|---|---|---|
-| Kimi K3.1 Pro (2.78T MoE) | as released (safetensors) | 1,561 G | kimi-k3.1-pro (unread) |
+| MiniMax-M3.1-Flash 220B | UD-Q3_K_XL | 196 G | minimax-community (unread) |
+| GLM-5.3-Flash abliterated (huihui-ai) | UD-Q4_K_XL | 201 G | MIT per the repo card |
+
+The abliterated builds are third-party edits with the refusals removed. They
+are less tested than the originals and can be less accurate.
+
+#### Frontier — archive only (~516 G)
+
+| Model | Quant | Size | License |
+|---|---|---|---|
 | DeepSeek V4.1 Flash 1214 (~763B MoE) | Q8_0 | 516 G | MIT |
-| Mistral 5 Flash 422B-A24B Preview (`NemoChonk-Flash` repo) | as released | 258 G | mistral-5-ecosystem (unread) |
 
-**Decision: the frontier tier is insurance.** These are the strongest open
-models available (December 2026) and the reason the budget went to 7 TB. No
-machine here can run Kimi or DeepSeek today; they are kept for future hardware
-and for passing on. Read the custom licenses before distributing copies.
-
-- Kimi is kept as Moonshot shipped it (~4.5 bits/weight already). The only GGUF
-  builds are from unpinned uploaders, which rule 5 excludes.
-- DeepSeek is Q8_0 rather than UD-Q4_K_XL: 7 G larger, near-lossless, and the
-  model card says Q8_0 loads in mainline llama.cpp. A 512 G machine needs a
-  smaller build (UD-IQ3_S, 424 G), fetched or made when such a machine exists.
-- Mistral 5 Flash is a Preview; replace it when the final release lands. Its
-  233 G MXFP4 build is too tight for a 256 G machine, so it is a 512 G model.
+**Decision: one frontier model, as insurance.** No machine here can run it. It
+is Q8_0 rather than UD-Q4_K_XL: 7 G larger, near-lossless, and the model card
+says Q8_0 loads in mainline llama.cpp. A 512 G machine would need a smaller
+build (UD-IQ3_S, 424 G), fetched when such a machine exists.
 
 The 1214 checkpoint replaces 1017 (same model, newer weights). Delete the 1017
 folder only after every 1214 shard has passed its hash check.
 
-Considered and left out: Hy4.1-flash (released 2026-12-22, untested — revisit),
-Amazon Ergo (622 G), GLM-5.4 (780 G), Tencent Hy4 (1.55 T), GLM-5.3, Mistral
-Large 4, Mistral 5 Nano (Preview), Qwen3.8-2.4T, MiniMax H3 / H3-Image (license
-restricts commercial use in the US, EU, UK and South Korea).
+Cut on 2026-12-25 to remove overlap (4.2 T → 1.45 T): Kimi K3.1 Pro (#1 open
+model, but 1.56 T and nothing here can run it), Mistral 5 Flash (Preview, too
+big for 256 G), MiMo-V2.6-Flash, the uncensored DeepSeek build, the 128 G tier
+(Qwen3.8-Flash-Next, Nemotron 3.5 Super VL), Nemotron 3.5 Bolt, Gemma 4 31B,
+Gemma 4 26B-A4B, Qwen3.6-35B-A3B, Inkling-2 Mini. Removing a model from the
+list does not delete a copy already downloaded.
 
-#### Media and 3D (~319 G, plus Z-Image-Turbo below)
+Also considered and left out: Hy4.1-flash (released 2026-12-22, untested —
+revisit), Amazon Ergo, GLM-5.4, Tencent Hy4, Mistral 5 Nano, Qwen3.8-2.4T,
+MiniMax H3 / H3-Image (license restricts commercial use in the US, EU, UK and
+South Korea).
+
+#### Media and 3D (~233 G)
 
 | Need | Pick | Size | License |
 |---|---|---|---|
 | Image generation | Ming-Image-0.2-Design | 53 G | MIT |
-| Video (with audio) | LTX-2.5 | 201 G | ltx-2.x-community |
+| Image generation, 16 GB GPU | Z-Image-Turbo | 33 G | — |
+| Video (with audio) | LTX-2.5, dev model + distilled LoRA only | 82 G | ltx-2.x-community |
 | Video, small GPUs | Wan 2.2 TI2V-5B | 34 G | Apache-2.0 |
 | 3D models | TRELLIS.2-4B | 16 G | MIT |
 | 3D with PBR textures | Hunyuan3D-2.1 | 15 G | tencent (regional limits) |
@@ -330,11 +309,8 @@ restricts commercial use in the US, EU, UK and South Korea).
 | Speech-to-text | Nemotron 3.5 Transcribe 30B-A4B | Whisper large-v3-turbo, Parakeet TDT 0.6B v3 |
 | Text-to-speech | Kokoro-82M | VoxCPM2 |
 | Translation | TranslateGemma 12B | MADLAD-400 |
-| Image generation | Z-Image-Turbo | FLUX.2 klein 4B |
 
-Optional: BF16 original of Qwen3.8-27B (~56 G) for re-quantizing later.
-
-Model list total (measured 2026-12-25 by `fetch/build_lists.py`): 4,200 G,
+Model list total (measured 2026-12-25 by `fetch/build_lists.py`): 1,445 G,
 before runtimes.
 
 ### 7.4 Hardware notes
@@ -343,8 +319,7 @@ before runtimes.
   Raise it with `sudo sysctl iogpu.wired_limit_mb=<MB>` (resets on reboot).
   Prompt processing is the slow part for long RAG contexts.
 - GPU PC: MoE models run with experts in system RAM (`-ngl 99 --n-cpu-moe N`).
-  16 G VRAM + 32 G RAM covers Tier A MoEs up to ~35 G; 96–128 G of RAM would
-  cover Tier B.
+  16 G VRAM + 32 G RAM covers MoEs up to ~36 G (Qwen4-35B-A3B at Q4).
 - NAS: no GPU, never runs models.
 
 ## 8. Release watcher
@@ -405,12 +380,13 @@ sample responses.
    - Stand up kiwix-serve with two small ZIMs; confirm proxy, DNS and phone access.
    - Download Survivor Library sample or full ZIM; test full-text search.
    - Test OsmAnd sideload and PocketPal GGUF import on one phone.
-   - Download Tier A models one at a time and confirm each loads in mainline
+   - Download the PC and 64 GB Mac models one at a time and confirm each loads in mainline
      llama.cpp / Ollama on the target machine.
 1. **Library**: datasets, compose stack, landing page, ZIMs 1–8.
 2. **Map**: planet PMTiles + map page with geolocation.
 3. **Chat**: Open WebUI, Mac backend, library search tool.
-4. **Model archive**: Tier A → specialists → runtimes → Tier B → Tier C,
+4. **Model archive**: PC and 64 GB Mac models → specialists → runtimes →
+   256 GB Mac models → frontier,
    each with manifest, checksums and a tested BRIEF.md; INDEX.md kept current.
 5. **Watcher**: script, cron job, first digest.
 6. **Phones**: OsmAnd world + US contours, PocketPal with Gemma 4 E4B.
@@ -427,6 +403,6 @@ sample responses.
 
 Model rankings came mostly from aggregator sites (ArtificialWatch, BenchLM),
 not primary leaderboards; vendor benchmarks are self-reported. llama.cpp
-support for the newest MoEs (Nemotron 3.5, Flash-Next, DeepSeek V4.1 Flash) is
+support for the newest MoEs (Qwen4, MiniMax-M3.1-Flash, DeepSeek V4.1 Flash) is
 unverified. Several sizes are estimates. Phase 0 exists to check all of this
 before committing ~1 TB of downloads.
