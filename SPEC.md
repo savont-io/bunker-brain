@@ -80,15 +80,16 @@ Use a large HDD pool; avoid small or nearly full SSD pools. Three datasets
 | Dataset | Holds | Quota | Settings |
 |---|---|---|---|
 | library (`LIBRARY_DIR`) | ZIMs, PMTiles, phone map files, landing page | 950 G | `recordsize=1M`, `compression=lz4` |
-| models (`MODELS_DIR`) | Model archive + runtimes | 1.05 T | `recordsize=1M`, `compression=lz4` |
+| models (`MODELS_DIR`) | Model archive + runtimes | 5 T | `recordsize=1M`, `compression=lz4` |
 | config (`CONFIG_DIR`) | Open WebUI data, kiwix `library.xml`, fetch lists, watcher state | 20 G | defaults |
 
 Backups: the library is re-downloadable, so no backup beyond ZFS mirroring.
 Models can disappear upstream, so the models dataset gets snapshots and
 should get an off-NAS copy eventually (open question §11).
 
-Total budget: 2 TB. Keep ~240 G free inside the quotas for update swaps
-(new file lands beside the old one until verified).
+Total budget: 6 TB (an 8 TB-class pool). Keep ~240 G free in the library quota
+and ~1 T free in the models quota for update swaps (new file lands beside the
+old one until verified; a frontier model update alone can be 0.5–1.5 T).
 
 ## 5. Library content
 
@@ -246,25 +247,61 @@ means a 16 GB GPU with 32 GB of system RAM (MoE experts offloaded to RAM).
 | Nemotron 3.5 Super VL 120B-A12B | UD-Q4_K_XL | 87 G | OpenMDW-1.1 |
 | Qwen3.8-Flash-Next 125B-A6B | UD-Q4_K_XL | 111 G | qwen-community-1.0 (restrictive) |
 
-#### Tier C — archive only (~507 G)
+#### 256 G class (~363 G)
 
 | Model | Quant | Size | License |
 |---|---|---|---|
-| DeepSeek V4.1 Flash 1214 (~750B MoE) | UD-Q4_K_XL | 507 G | MIT |
+| MiniMax-M3.1-Flash 220B | UD-Q3_K_XL | 196 G | minimax-community (unread) |
+| MiMo-V2.6-Flash (RL) | MXFP4 (ggml-org) | 167 G | MIT |
 
-**Decision: DeepSeek is downloaded.** It's the strongest open model available
-and the main reason the budget went to 2 TB. No consumer machine can run it
-today (it needs roughly 512 G+ of memory at this quant), so it's pure insurance
-for future hardware. It's downloaded last, after the runnable tiers, together
-with the llama.cpp fork that currently supports it. If space gets tight, the
-fallback is its UD-IQ3_S quant (424 G), not dropping it.
+Qwen3.8-Flash-Next from Tier B also runs here.
+
+#### 64 G class additions (~104 G)
+
+| Model | Quant | Size | License |
+|---|---|---|---|
+| Qwen4-35B-A3B | UD-Q6_K | 52 G | Apache-2.0 |
+| Muse Glimmer 1.5 30B | Q8_0 | 34 G | Apache-2.0 |
+| Inkling-2 Mini 26B | UD-Q4_K_XL | 18 G | Apache-2.0 |
+
+#### Tier C — frontier, archive only (~2.34 T)
+
+| Model | Format | Size | License |
+|---|---|---|---|
+| Kimi K3.1 Pro (2.78T MoE) | as released (safetensors) | 1,561 G | kimi-k3.1-pro (unread) |
+| DeepSeek V4.1 Flash 1214 (~763B MoE) | Q8_0 | 516 G | MIT |
+| Mistral 5 Flash 422B-A24B Preview (`NemoChonk-Flash` repo) | as released | 258 G | mistral-5-ecosystem (unread) |
+
+**Decision: the frontier tier is insurance.** These are the strongest open
+models available (December 2026) and the reason the budget went to 6 TB. No
+machine here can run Kimi or DeepSeek today; they are kept for future hardware
+and for passing on. Read the custom licenses before distributing copies.
+
+- Kimi is kept as Moonshot shipped it (~4.5 bits/weight already). The only GGUF
+  builds are from unpinned uploaders, which rule 5 excludes.
+- DeepSeek is Q8_0 rather than UD-Q4_K_XL: 7 G larger, near-lossless, and the
+  model card says Q8_0 loads in mainline llama.cpp. A 512 G machine needs a
+  smaller build (UD-IQ3_S, 424 G), fetched or made when such a machine exists.
+- Mistral 5 Flash is a Preview; replace it when the final release lands. Its
+  233 G MXFP4 build is too tight for a 256 G machine, so it is a 512 G model.
 
 The 1214 checkpoint replaces 1017 (same model, newer weights). Delete the 1017
 folder only after every 1214 shard has passed its hash check.
 
-Considered and left out: GLM-5.3 (282 G, weaker than DeepSeek, custom license),
-Mistral Large 4 (424 G, weak scores), Kimi K3.1 Pro (#1 but ~1.56 T native, no
-GGUF yet — watcher flags it), Qwen3.8-2.4T, Meta Muse Spark Open.
+Considered and left out: Hy4.1-flash (released 2026-12-22, untested — revisit),
+Amazon Ergo (622 G), GLM-5.4 (780 G), Tencent Hy4 (1.55 T), GLM-5.3, Mistral
+Large 4, Mistral 5 Nano (Preview), Qwen3.8-2.4T, MiniMax H3 / H3-Image (license
+restricts commercial use in the US, EU, UK and South Korea).
+
+#### Media and 3D (~319 G, plus Z-Image-Turbo below)
+
+| Need | Pick | Size | License |
+|---|---|---|---|
+| Image generation | Ming-Image-0.2-Design | 53 G | MIT |
+| Video (with audio) | LTX-2.5 | 201 G | ltx-2.x-community |
+| Video, small GPUs | Wan 2.2 TI2V-5B | 34 G | Apache-2.0 |
+| 3D models | TRELLIS.2-4B | 16 G | MIT |
+| 3D with PBR textures | Hunyuan3D-2.1 | 15 G | tencent (regional limits) |
 
 #### Specialists (~110 G)
 
@@ -283,7 +320,8 @@ GGUF yet — watcher flags it), Qwen3.8-2.4T, Meta Muse Spark Open.
 
 Optional: BF16 original of Qwen3.8-27B (~56 G) for re-quantizing later.
 
-Model total incl. runtimes: ~970 G.
+Model list total (measured 2026-12-25 by `fetch/build_lists.py`): 3,609 G,
+before runtimes.
 
 ### 7.4 Hardware notes
 

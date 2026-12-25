@@ -52,7 +52,14 @@ unified memory on Apple silicon.
 | Gemma 4 12B | 7 GB | 16 GB+ |
 | Nemotron 3.5 Super VL 120B-A12B | 87 GB | 128 GB (archive for now) |
 | Qwen 3.8 Flash-Next 125B-A6B | 111 GB | 128 GB (archive for now) |
-| DeepSeek V4.1 Flash | 512 GB+ (archive only) |
+| Qwen 4 35B-A3B (fast MoE, vision) | 52 GB | 64 GB unified memory |
+| Muse Glimmer 1.5 30B (vision) | 34 GB | 64 GB unified memory |
+| Inkling-2 Mini 26B | 18 GB | 32 GB+ |
+| MiniMax M3.1 Flash 220B | 196 GB | 256 GB (archive for now) |
+| MiMo V2.6 Flash | 167 GB | 256 GB (archive for now) |
+| Mistral 5 Flash 422B (preview) | 258 GB | 512 GB (archive only) |
+| DeepSeek V4.1 Flash | 516 GB | 768 GB+ (archive only) |
+| Kimi K3.1 Pro | 1,561 GB | Server-class (archive only) |
 
 **Phone-sized**
 
@@ -71,7 +78,9 @@ unified memory on Apple silicon.
 | Speech to text | Nemotron 3.5 Transcribe, Whisper large-v3 (+turbo), Parakeet TDT v3 | 32 GB |
 | Text to speech | Kokoro 82M | 0.4 GB |
 | Translation | TranslateGemma 12B | 7 GB |
-| Image generation | Z-Image Turbo | 33 GB |
+| Image generation | Z-Image Turbo, Ming-Image 0.2 Design | 86 GB |
+| Video generation | LTX-2.5, Wan 2.2 TI2V-5B | 235 GB |
+| 3D models | TRELLIS.2, Hunyuan3D 2.1 | 31 GB |
 
 ## Keeping it current
 
